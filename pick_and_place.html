@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Перекладка коробок · Практикум по ПЛК</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#192636;--muted:#576778;--line:#dce2e8;--accent:#205bc5;--wash:#edf4ff;--mono:ui-monospace,Consolas,'Liberation Mono',monospace}
+html{scrollbar-gutter:stable}
+body{margin:0;background:#f6f8fa;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+body.fault{--accent:#ae3827;--wash:#fff1ec}
+main{width:min(1640px,96%);margin:auto}
+.row,.tools,.panelhead,button,.signal{display:flex;align-items:center;gap:10px}
+.row,.panelhead,.signal{justify-content:space-between}
+button,select{border:1px solid #cfd7df;border-radius:8px;background:white;padding:9px 15px;cursor:pointer;color:inherit;font:600 14px/1.4 system-ui,sans-serif;justify-content:center}
+select{font-weight:500;padding:7px 10px}button:hover,select:hover{background:#f1f4f7}button:focus-visible,select:focus-visible{outline:3px solid #7ba9fa;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}button.primary{background:#205bc5;color:white;border-color:#205bc5}button.primary:hover{background:#164699}
+.tools button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.row{margin:26px 0 20px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3vw,34px);line-height:1.25;letter-spacing:-1.2px;font-weight:670}
+.tools{gap:8px}.tools #reset{padding:10px}#scenario{height:40px;margin-right:4px}
+nav{display:grid;grid-template-columns:repeat(6,1fr);background:white;border:1px solid var(--line);border-radius:12px;padding:5px;gap:4px}
+nav button{border:0;color:var(--muted);padding:12px 4px}nav span{display:grid;place-items:center;width:24px;height:24px;background:#eef1f5;border-radius:50%;font:600 13px var(--mono)}
+nav [aria-current]{background:var(--wash);color:var(--accent)}nav [aria-current] span{background:var(--accent);color:white}
+/* Stack sizing copies in one grid cell so wrapping follows the actual available width. */
+.stable:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr)}
+.stable>span{grid-area:1/1;min-width:0}
+.stable>.measure{visibility:hidden;pointer-events:none;user-select:none}
+.tools .stable{white-space:nowrap;flex:none}
+@media(max-width:390px){.tools button:not(#reset){padding-inline:6px;gap:4px}.tools #back svg{display:none}}
+.intro{margin:24px 0 20px;padding-left:16px;border-left:3px solid var(--accent)}h2{font-size:21px;letter-spacing:-.5px;line-height:1.3}.intro p{margin-top:5px;color:#435365;max-width:96ch}
+.workspace{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(350px,1fr);gap:18px}
+.physical{container-type:inline-size}
+section{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.panelhead{height:62px;border-bottom:1px solid var(--line);padding:0 20px}h3{font-size:16px;letter-spacing:-.3px}.panelhead button{color:var(--accent);font-size:13px;padding:6px 10px}
+#state{font:600 13px var(--mono);color:var(--accent)}
+.logic{display:flex;flex-direction:column}
+#code{padding:0 0 18px;position:relative}
+#code.full{flex:1 0 auto;height:0;min-height:440px;overflow:auto;padding:10px 0}
+.caption,.signals h4{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:19px 20px 8px}
+.line{display:grid;grid-template-columns:42px minmax(0,1fr);gap:14px;padding:2px 14px 2px 0;border-left:3px solid transparent;font:14px/1.6 var(--mono)}
+.line small{user-select:none;text-align:right;color:#718092;font-size:12px;line-height:22px}.line code{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}.line b{color:#485b88}.line i{font-style:normal;color:var(--muted)}
+.line.focus{background:var(--wash);border-color:var(--accent)}.line strong,.focus small{color:var(--accent)}
+.note{margin:6px 20px 0 59px;font-size:14px;color:var(--muted)}
+#cell{width:100%;display:block;background:linear-gradient(#fff,#f9fbfd);color:var(--accent)}
+#cell text{font:500 15px system-ui,sans-serif;fill:#526274;text-anchor:middle}#cell .lit text{fill:currentColor;font-weight:700}#cell .lit .lamp{fill:currentColor}
+.signals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);padding:14px 16px;gap:18px}.signals h4{margin:0 0 8px}.signal{font:13px/1.4 var(--mono);gap:5px;padding:3px 0}.signal span{overflow-wrap:anywhere}.signal b{color:var(--muted);font-size:12px;flex:0 0 5ch;text-align:right}.signal .on{color:var(--accent)}
+main{padding-bottom:24px}.note{overflow-wrap:anywhere}
+@container (max-width:540px){.signals{gap:10px;padding:14px 12px}.signal{font-size:12px}}
+@container (max-width:395px){.signals{padding:12px 8px;gap:8px}.signal{font-size:11px;gap:3px}.signal b{font-size:11px}}
+@media(max-width:1190px){.line{font-size:13px;grid-template-columns:30px 1fr;gap:10px}.note{margin-left:43px}}
+@media(max-width:960px){.workspace{grid-template-columns:1fr}.physical{grid-row:1}main{width:94%;max-width:900px}#cell{max-height:290px}.intro{margin:17px 0}.tools{gap:4px}nav button{flex-direction:column;gap:4px;padding:7px 0;font-size:12px}}
+@media(max-width:580px){.row{margin:16px 0}.tools{width:100%;justify-content:space-between}.tools button{padding:9px 11px}.panelhead{height:51px;padding:0 13px}.signals h4{margin-bottom:4px}nav{gap:1px}nav button{font-size:11px}.intro p{font-size:14px}.workspace{gap:12px}h2{font-size:19px}}
+.views{display:flex;gap:2px;padding:3px;background:#f1f4f7;border-radius:9px}
+.views button{border:none;background:none;color:var(--muted)}.views button:hover{background:#e5ebf2}.views [aria-pressed=true]{background:white;color:var(--accent);box-shadow:0 1px 3px #19263621}
+#allLD{container-type:inline-size}
+.linkHint,.jump span{font-size:12px;color:var(--muted)}.linkHint{padding:7px 16px;border-bottom:1px solid var(--line)}
+.line[data-rung]{cursor:pointer}.line[data-rung] small{text-decoration:underline;text-underline-offset:3px}.line[data-rung]:hover,.line[data-rung]:focus-visible{background:#e7edf5}
+.rung{display:grid;width:100%;grid-template-columns:185px minmax(0,1fr) 58px;gap:6px;padding:3px 8px;align-items:center;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);border-left:3px solid transparent;font:600 14px/1.3 var(--mono)}
+.rung .index,.rung .status{display:block;font:500 13px system-ui;color:var(--muted)}.rung .status{text-align:right}.rung .powered{color:var(--accent);font-weight:650}
+.rung svg{display:block;width:100%;height:auto;max-width:560px;margin:auto;stroke-linecap:round;stroke-linejoin:round}.rung path{stroke:#78899c;stroke-width:2.2;fill:none;vector-effect:non-scaling-stroke}.rung path.live{stroke:var(--accent);stroke-width:2.8}.rung text{text-anchor:middle;font:500 14px system-ui;fill:var(--ink)}
+/* Keep the same scale for every rung; each parallel path adds one row of circuit height. */
+@container(max-width:760px){.rung{grid-template-columns:minmax(0,1fr) auto;gap:1px;padding:4px 7px}.rung svg{grid-column:1/-1;grid-row:2}.rung .index{display:inline;margin-left:8px}}
+@container(max-width:530px){.jump span{display:none}}
+#networks{height:clamp(370px,54vh,560px);overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;position:relative;overscroll-behavior:contain}
+.jump{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid var(--line)}.jump select,.jump button{font-size:13px;padding:6px 9px;min-width:0}
+#networks h4{margin:0;padding:5px 12px;background:#f1f4f7;font-size:13px;color:var(--muted)}
+#networks .tracked,.line.linked{background:var(--wash);border-left-color:var(--accent)}.rung:hover,.rung:focus-visible,.rung.linked{outline:2px solid var(--accent);outline-offset:-2px}.rung:hover .index,.rung.linked .index{color:var(--accent);text-decoration:underline}
+@media(max-width:580px){nav button{font-size:clamp(9px,2.65vw,12px)}.tools button{gap:5px;padding-inline:8px}}
+@media(max-width:455px){.tools{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px}#scenario{grid-column:1/-1;width:100%;margin:0}}
+@media(max-width:540px){.views button{padding:6px 5px;font-size:12px}.views{width:100%;justify-content:space-around}.views button{flex:auto}.panelhead:has(.views) h3{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="row">
+    <h1>Перекладка коробок</h1>
+    <div class="tools">
+      <select id="scenario" aria-label="Сценарий"><option value="">Штатный цикл</option><option value="jam">Затор на конвейере</option><option value="drop">Потеря вакуума</option></select>
+      <button id="reset" title="Начать урок заново" aria-label="Начать урок заново"><svg viewBox="0 0 20 20"><path d="M3 4v5h5M3 9a7 7 0 1 1 1 5"/></svg></button>
+      <button id="back"><svg viewBox="0 0 20 20"><path d="M16 10H4m6-6-6 6 6 6"/></svg>Назад</button>
+      <button id="next" class="primary"><span class="stable"><span id="nextText">Далее</span><span class="measure" aria-hidden="true">Новый цикл</span></span><svg viewBox="0 0 20 20"><path d="M4 10h12m-6-6 6 6-6 6"/></svg></button>
+    </div>
+  </div>
+  <nav id="steps" aria-label="Шаги CASE"></nav>
+  <div class="intro" aria-live="polite"><h2 class="stable"><span id="title"></span></h2><p class="stable"><span id="story"></span></p></div>
+  <div class="workspace">
+    <section class="logic"><div class="panelhead"><h3>Логика ПЛК</h3>
+        <div class="views" role="group" aria-label="Вид программы">
+          <button id="guided" aria-controls="code" aria-pressed="true">Разбор</button>
+          <button id="fullLD" aria-controls="allLD" aria-pressed="false">Схема LD</button>
+          <button id="toggle" aria-controls="code" aria-pressed="false">Весь код</button>
+        </div></div>
+      <div id="allLD" hidden>
+        <div class="jump"><select id="networkJump" aria-label="Раздел схемы"></select><span>Нажмите на цепь, чтобы открыть код</span><button id="recenter">К шагу</button></div>
+        <div id="networks" tabindex="0" aria-label="Лестничная диаграмма"></div>
+      </div>
+      <div id="linkHint" class="linkHint stable"><span id="hintText"></span></div>
+      <div id="code" tabindex="0" aria-label="Структурированный текст"></div>
+    </section>
+    <section class="physical"><div class="panelhead"><h3>Ячейка</h3><span id="state"></span></div>
+      <svg id="cell" viewBox="0 0 600 300" role="img" aria-labelledby="description">
+        <title id="description"></title>
+        <defs>
+          <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r=".85" fill="#dde4ec"/></pattern>
+          <pattern id="rollers" width="22" height="24" patternUnits="userSpaceOnUse" x="14" y="208"><circle cx="11" cy="12" r="7" fill="#fff" stroke="#8292a5" stroke-width="1.6"/><circle cx="11" cy="12" r="2.5" fill="#8292a5"/></pattern>
+          <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3 0 6z" fill="currentColor"/></marker>
+        </defs>
+        <rect width="600" height="250" fill="url(#dots)"/>
+        <path d="M12 250H588" stroke="#cad3dd" stroke-width="2"/>
+        <g stroke="#53657b" stroke-width="2" fill="#d8e0ea">
+          <path d="M39 229v20h12v-20m116 0v20h12v-20"/>
+          <rect x="14" y="208" width="190" height="24" rx="12"/><rect x="14" y="208" width="190" height="24" rx="12" fill="url(#rollers)"/>
+          <path d="M418 210h155v36H418z" fill="#eef2f6"/><path d="M423 218h17v22h-17zm64 0h17v22h-17zm64 0h17v22h-17z"/>
+          <rect x="410" y="208" width="171" height="10" rx="2"/><rect x="410" y="240" width="171" height="9" rx="2"/>
+          <path d="M267 241l9-39h48l9 39z"/><rect x="256" y="238" width="88" height="11" rx="3" fill="#586d86"/>
+        </g>
+        <path id="route" stroke="currentColor" stroke-width="2.5" stroke-dasharray="6 5" fill="none" marker-end="url(#arrow)"/>
+        <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path id="arm" stroke="#354961" stroke-width="31"/>
+          <path id="armFace" stroke="#d6dfeb" stroke-width="26"/>
+        </g>
+        <g fill="#fff" stroke="#354961" stroke-width="3">
+          <circle cx="300" cy="204" r="23"/><circle cx="300" cy="204" r="12" fill="#647890"/>
+          <g id="joint"><circle r="19"/><circle r="8" fill="#647890"/></g>
+          <g id="tool"><path d="M-6 6h12v19H-6z" fill="#c3cfde"/><circle r="14"/><circle r="5" fill="#647890"/><path id="cup" d="M-8 23H8l8 9H-16z" stroke="none"/></g>
+        </g>
+        <g id="box"><rect x="-29" width="58" height="44" rx="3" fill="#f0bf7b" stroke="#95652f" stroke-width="2"/><path d="M-6 1H6v16l-6-3-6 3z" fill="#ffe0ab"/><path d="M10 29h11m-11 5h7" stroke="#95652f" stroke-width="2"/></g>
+        <g id="beam"><path d="M198 186H177" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><rect x="193" y="176" width="12" height="32" rx="3" fill="#40536b"/><circle class="lamp" cx="199" cy="185" r="3.5" fill="#bec9d5"/></g>
+        <g id="belt"><text x="108" y="279">Конвейер</text></g><g id="robot"><text x="300" y="279">Робот</text></g><g id="pallet"><text x="495" y="279">Поддон</text></g>
+      </svg>
+      <div class="signals"><div><h4>Входы</h4><div id="inputs"></div></div><div><h4>Выходы</h4><div id="outputs"></div></div></div>
+    </section>
+  </div>
+</main>
+<script>
+const SOURCE = `FUNCTION_BLOCK FB_PickAndPlaceCell
+VAR_INPUT
+    i_Start_PB          : BOOL;   // Пуск по фронту, а не по уровню
+    i_Stop_PB           : BOOL;   // НЗ контакт: FALSE означает останов
+    i_EStop_OK          : BOOL;   // Обратная связь от цепи аварийного останова
+    i_LightCurtain_OK   : BOOL;   // TRUE: поле световой завесы свободно
+    i_Home_PB           : BOOL;
+    i_Fault_Reset_PB    : BOOL;
+    i_Box_At_Pick       : BOOL;   // TRUE: коробка перекрывает луч
+    i_Vacuum_OK         : BOOL;   // Измерение давления, а не команда клапану
+    i_Pallet_Ready      : BOOL;
+    i_Robot_Ready       : BOOL;   // Готовность привода не означает, что робот дома
+    i_Robot_At_Home     : BOOL;
+    i_Rob_Pick_Done     : BOOL;   // Завершён подход, захват ещё не подтверждён
+    i_Rob_Place_Done    : BOOL;   // Завершён перенос, вакуум ещё не снят
+END_VAR
+
+VAR_OUTPUT
+    q_System_Run        : BOOL;
+    q_Conv_Motor        : BOOL;
+    q_Gripper_Act       : BOOL;
+    q_Rob_Cmd_Pick      : BOOL;
+    q_Rob_Cmd_Place     : BOOL;
+    q_Rob_Cmd_Home      : BOOL;
+    q_Alarm_Beacon      : BOOL;
+END_VAR
+
+VAR
+    safety_OK           : BOOL;
+    any_Alarm_Raw       : BOOL;
+    can_Reset_Faults    : BOOL;
+    cmd_Pick_Raw        : BOOL;
+    cmd_Place_Raw       : BOOL;
+    cmd_Home_Raw        : BOOL;
+    step                : INT := 0;
+    m_Homing            : BOOL;
+    m_Fault_Active      : BOOL;
+    m_Req_Safe_State    : BOOL;
+    m_Alarm_Conv_Jam    : BOOL;
+    m_Alarm_Grip_Fail   : BOOL;
+    m_Alarm_Mot_TO      : BOOL;
+    rt_Start_PB         : R_TRIG;
+    rt_Home_PB          : R_TRIG;
+    rt_Reset_PB         : R_TRIG;
+    rt_Rob_Pick_Done    : R_TRIG;
+    rt_Rob_Place_Done   : R_TRIG;
+    ton_Conv_Jam        : TON;
+    ton_Grip_Fail       : TON;
+    ton_Drop_Fail       : TON;
+    ton_Pick_TO         : TON;
+    ton_Place_TO        : TON;
+    ton_Home_TO         : TON;
+    ton_Homing_TO       : TON;
+    ton_Settle          : TON;
+    ton_Bleed           : TON;
+END_VAR
+
+// 0. Вызывайте R_TRIG в каждом скане, иначе можно пропустить спад сигнала.
+// safety_OK не заменяет аппаратные функции безопасности.
+safety_OK := i_EStop_OK AND i_LightCurtain_OK;
+rt_Start_PB(CLK := i_Start_PB);
+rt_Home_PB(CLK := i_Home_PB);
+rt_Reset_PB(CLK := i_Fault_Reset_PB);
+rt_Rob_Pick_Done(CLK := i_Rob_Pick_Done);
+rt_Rob_Place_Done(CLK := i_Rob_Place_Done);
+
+// 1. Контроль времени. Здесь q_Conv_Motor ещё хранит команду прошлого скана.
+ton_Conv_Jam(IN := q_Conv_Motor AND NOT i_Box_At_Pick
+                   AND NOT m_Fault_Active, PT := T#10S);
+IF ton_Conv_Jam.Q THEN m_Alarm_Conv_Jam := TRUE; END_IF;
+
+ton_Grip_Fail(IN := q_System_Run AND (step = 2) AND NOT i_Vacuum_OK
+                    AND NOT m_Fault_Active, PT := T#3S);
+IF ton_Grip_Fail.Q THEN m_Alarm_Grip_Fail := TRUE; END_IF;
+
+ton_Drop_Fail(IN := q_System_Run AND (step = 3) AND NOT i_Vacuum_OK
+                    AND NOT m_Fault_Active, PT := T#1S);
+IF ton_Drop_Fail.Q THEN m_Alarm_Grip_Fail := TRUE; END_IF;
+
+ton_Pick_TO(IN := q_System_Run AND (step = 1) AND NOT i_Rob_Pick_Done
+                  AND NOT m_Fault_Active, PT := T#8S);
+ton_Place_TO(IN := q_System_Run AND (step = 3) AND NOT i_Rob_Place_Done
+                   AND NOT m_Fault_Active, PT := T#8S);
+ton_Home_TO(IN := q_System_Run AND (step = 5) AND NOT i_Robot_At_Home
+                  AND NOT m_Fault_Active, PT := T#8S);
+ton_Homing_TO(IN := m_Homing AND NOT i_Robot_At_Home AND safety_OK
+                    AND NOT m_Fault_Active, PT := T#8S);
+IF ton_Pick_TO.Q OR ton_Place_TO.Q OR ton_Home_TO.Q OR ton_Homing_TO.Q THEN
+    m_Alarm_Mot_TO := TRUE;
+END_IF;
+
+// 2. Сброс выполняется после установки аварии: в одном скане он имеет приоритет.
+any_Alarm_Raw := m_Alarm_Conv_Jam OR m_Alarm_Grip_Fail OR m_Alarm_Mot_TO;
+IF any_Alarm_Raw THEN m_Fault_Active := TRUE; END_IF;
+
+can_Reset_Faults := rt_Reset_PB.Q AND safety_OK;
+IF can_Reset_Faults THEN
+    m_Alarm_Conv_Jam := FALSE;
+    m_Alarm_Grip_Fail := FALSE;
+    m_Alarm_Mot_TO := FALSE;
+    m_Fault_Active := FALSE;
+    m_Req_Safe_State := TRUE;
+END_IF;
+
+// 3. Останов имеет приоритет над пуском. Он не обнуляет step.
+IF rt_Start_PB.Q AND safety_OK AND i_Robot_Ready
+   AND NOT m_Homing AND NOT m_Fault_Active THEN
+    q_System_Run := TRUE;
+END_IF;
+IF (NOT i_Stop_PB) OR (NOT safety_OK) OR m_Fault_Active THEN
+    q_System_Run := FALSE;
+END_IF;
+IF (rt_Home_PB.Q AND safety_OK AND NOT q_System_Run) OR m_Req_Safe_State THEN
+    m_Homing := TRUE;
+END_IF;
+IF (m_Homing AND i_Robot_At_Home) OR (NOT safety_OK) OR m_Fault_Active THEN
+    m_Homing := FALSE;
+END_IF;
+
+// 4. За скан выполняется одна ветвь CASE, даже если внутри изменился step.
+IF m_Req_Safe_State THEN step := 0; END_IF;
+ton_Settle(IN := q_System_Run AND NOT m_Fault_Active
+              AND (step = 2) AND i_Vacuum_OK, PT := T#200MS);
+ton_Bleed(IN := q_System_Run AND NOT m_Fault_Active
+             AND (step = 4) AND NOT i_Vacuum_OK, PT := T#500MS);
+
+IF q_System_Run AND NOT m_Fault_Active THEN
+    CASE step OF
+        0:  // Подача до датчика
+            IF i_Box_At_Pick AND i_Pallet_Ready AND i_Robot_Ready THEN
+                step := 1;
+            END_IF;
+        1:  // Подход к коробке
+            IF rt_Rob_Pick_Done.Q THEN step := 2; END_IF;
+        2:  // Устойчивый вакуум в течение 200 мс
+            IF ton_Settle.Q THEN step := 3; END_IF;
+        3:  // Перенос с удержанием груза
+            IF i_Vacuum_OK AND rt_Rob_Place_Done.Q THEN step := 4; END_IF;
+        4:  // Выдержка после снятия вакуума
+            IF ton_Bleed.Q THEN step := 5; END_IF;
+        5:  // Возврат в исходное положение
+            IF i_Robot_At_Home THEN step := 0; END_IF;
+    END_CASE;
+END_IF;
+
+// 5. Выходы рассчитываются по новому step в том же скане.
+// При двух одновременных запросах обе команды движения блокируются.
+q_Alarm_Beacon := m_Fault_Active;
+q_Conv_Motor   := q_System_Run AND NOT m_Fault_Active AND NOT m_Homing
+                  AND (step = 0) AND NOT i_Box_At_Pick;
+q_Gripper_Act  := q_System_Run AND NOT m_Fault_Active
+                  AND ((step = 2) OR (step = 3));
+
+cmd_Pick_Raw   := q_System_Run AND NOT m_Fault_Active AND (step = 1);
+cmd_Place_Raw  := q_System_Run AND NOT m_Fault_Active AND (step = 3);
+cmd_Home_Raw   := (q_System_Run AND NOT m_Fault_Active AND (step = 5))
+                  OR (NOT q_System_Run AND NOT m_Fault_Active
+                      AND m_Homing AND safety_OK);
+
+q_Rob_Cmd_Pick  := cmd_Pick_Raw  AND NOT cmd_Place_Raw AND NOT cmd_Home_Raw;
+q_Rob_Cmd_Place := cmd_Place_Raw AND NOT cmd_Pick_Raw  AND NOT cmd_Home_Raw;
+q_Rob_Cmd_Home  := cmd_Home_Raw  AND NOT cmd_Pick_Raw  AND NOT cmd_Place_Raw;
+
+// 6. Запрос действует один скан. Режим возврата сохраняется в m_Homing.
+m_Req_Safe_State := FALSE;
+END_FUNCTION_BLOCK`;
+const $ = id => document.getElementById(id);
+const lines = SOURCE.split('\n');
+// Resolve excerpts against the actual source. A changed or ambiguous anchor is an error.
+function excerpt(label, anchor, count, note, highlight = 0, length = count - highlight) {
+  const matches = lines.flatMap((line, i) => line.trimStart().replace(/\s+/g,' ').startsWith(anchor) ? [i] : []);
+  if (matches.length !== 1) throw Error(`Expected one source match for ${anchor}`);
+  const first = matches[0];
+  return {label, first, count, note, start:first + highlight, end:first + highlight + length};
+}
+const branch = (n, count, note) => excerpt('Условие перехода', `${n}: //`, count, note, 1, count - 1);
+const valve = note => excerpt('Клапан вакуума', 'q_Gripper_Act :=', 2, note);
+const command = (name, note) => excerpt('Запрос движения', `cmd_${name}_Raw :=`, name === 'Home' ? 3 : 1, note, 0, 1);
+const stages = [
+  {
+    label:'Подача', title:'Что остановит конвейер?',
+    story:'Робот в исходном положении. Пока луч свободен, лента движется. Коробка перекроет луч — конвейер остановится, даже если поддон ещё не готов.',
+    tool:[300,66], elbow:[225,108], box:[61,164], route:'M97 184H148',
+    blocks:[
+      excerpt('Привод конвейера', 'q_Conv_Motor :=', 2, 'В условии пуска ленты нет i_Pallet_Ready. Если коробка уже у датчика, искать причину остановки в приводе рано.',1),
+      branch(0, 4, 'Если коробка на месте, а шаг не меняется, проверьте готовность поддона и робота. Все три сигнала нужны в одном скане.'),
+      excerpt('Учёт ретентивности и первого скана','step : INT',1,'Счётчики продукции и нужные для диагностики аварии можно сохранять при потере питания (RETAIN). Для step обычно отключают сохранение: продолжать прерванное движение опасно. В первом скане проверьте положение робота и наличие груза. В этом примере := 0 задаёт лишь начальное значение, а не проверяет положение.')
+    ]
+  },
+  {
+    label:'Подход', title:'Как отличить прибытие от команды на движение?',
+    story:'Лента остановилась. Робот опускает присоску к коробке. Команда на подход уже выдана, но подтверждения от робота пока нет.',
+    tool:[195,79], elbow:[309,64], box:[148,164], route:'M174 110Q148 116 148 153',
+    blocks:[
+      command('Pick','Если запрос есть, а робот не движется, сравните cmd_Pick_Raw с q_Rob_Cmd_Pick. Конфликт команд блокирует выход.'),
+      excerpt('Передний фронт','rt_Rob_Pick_Done(CLK',1,'R_TRIG выдаёт импульс на один скан при переходе FALSE → TRUE. Если сигнал остался высоким с прошлого цикла, нового фронта не будет.'),
+      branch(1,2,'Вакуум включится в том же скане: выходы рассчитываются после CASE. А ветвь шага 2 выполнится только в следующем скане.')
+    ]
+  },
+  {
+    label:'Захват', title:'Почему робот ещё не поднимает коробку?',
+    story:'Присоска прижата к коробке. Датчик уже подтвердил вакуум, но перед подъёмом сигнал должен оставаться стабильным 200 мс.',
+    tool:[148,132], elbow:[233,54], box:[148,164],
+    blocks:[valve('Не путайте команду и результат: q_Gripper_Act открывает клапан, а i_Vacuum_OK подтверждает разрежение.'),
+      excerpt('Выдержка без разрывов','ton_Settle(IN',2,'Если на 190-й миллисекунде ПЛК увидит FALSE хотя бы один скан, TON обнулит отсчёт. Понадобятся ещё полные 200 мс.'),
+      branch(2,2,'Если шаг завис без аварии, запишите график i_Vacuum_OK. Короткие провалы могут сбрасывать выдержку, но не длиться 3 с, нужные для аварии.')]
+  },
+  {
+    label:'Перенос', title:'Когда можно отпустить коробку?',
+    story:'Робот несёт коробку к поддону. Луч на конвейере снова свободен, но лента не запустится: подача разрешена только на шаге 0.',
+    tool:[398,65], elbow:[270,62], box:[398,97], route:'M438 110Q495 109 495 156',
+    blocks:[command('Place','Команда Place запускает перенос, а не сброс груза. За движение и вакуум отвечают разные выходы.'),
+      valve('Условие OR удерживает клапан открытым при переходе 2 → 3. Если оставить только шаг 2, захват отключится в начале переноса.'),
+      branch(3,2,'Если вакуум пропал в скане прихода Place_Done, фронт потерян. Восстановления вакуума недостаточно: нужен новый фронт.')]
+  },
+  {
+    label:'Сброс', title:'Зачем ждать после отключения клапана?',
+    story:'Коробка на поддоне. Датчик уже не видит вакуума. Робот ждёт ещё 500 мс, чтобы присоска не потянула коробку за собой.',
+    tool:[495,132], elbow:[399,56], box:[495,164],
+    blocks:[valve('На шаге 4 оба сравнения дают FALSE. Отдельная команда сброса не нужна: ПЛК заново вычисляет выход в каждом скане.'),
+      excerpt('Отсчёт от датчика','ton_Bleed(IN',2,'Отсчёт начинается не от команды клапану, а от исчезновения вакуума. Если датчик переключился через 80 мс, ожидание займёт не менее 580 мс.'),
+      branch(4,2,'Если датчик останется в TRUE, таймер не запустится. В примере нет ограничения времени на этот шаг — полезное место для диагностики.')]
+  },
+  {
+    label:'Возврат', title:'Что разрешает новый цикл?',
+    story:'Коробка осталась на поддоне. Робот возвращается в исходное положение. До подтверждения от датчика конвейер стоит.',
+    tool:[413,78], elbow:[312,58], box:[495,164], route:'M386 96H300',
+    blocks:[command('Home','Проверьте обе ветви OR. При выключенном автоматическом режиме запрос возврата всё ещё возможен через m_Homing.'),
+      branch(5,2,'Здесь проверяется уровень сигнала, а не фронт. Если датчик уже выдаёт TRUE при входе в шаг 5, ПЛК сразу выберет шаг 0.')]
+  }
+];
+function faultBlocks(timer, note) {
+  return [excerpt('Контроль времени',timer,3,note,2),
+    excerpt('Защёлка аварии','any_Alarm_Raw :=',2,'После останова таймер уже сброшен. Чтобы найти причину, смотрите биты m_Alarm_…, а не текущее значение .Q.',1),
+    excerpt('Приоритет останова','IF (NOT i_Stop_PB)',3,'Сброс аварии может запустить возврат через m_Req_Safe_State. В реальной ячейке сброс не должен сам по себе запускать опасное движение.')];
+}
+const faults = {
+  jam:{step:0,title:'Затор: коробка не дошла до датчика',
+    story:'Команда на пуск конвейера была активна 10 с, но датчик не увидел коробку. ПЛК снял команду и зафиксировал аварию.',
+    blocks:faultBlocks('ton_Conv_Jam(IN','q_Conv_Motor — команда, а не подтверждение вращения. Кроме затора, проверьте привод, наличие коробок и сам датчик.')},
+  drop:{step:3,title:'Потеря вакуума при переносе',
+    story:'Коробка упала до поддона. Через 1 с без подтверждения вакуума ПЛК зафиксировал аварию. Эта задержка не защищает груз от падения.',
+    box:[398,206],
+    blocks:faultBlocks('ton_Drop_Fail(IN','Ошибки захвата и переноса записываются в один бит. Чтобы различать их после сброса, сохраняйте номер шага в момент аварии.')}
+};
+const scenes = [...stages,...Object.values(faults)];
+const sourceHint = 'Нажмите на строку с подчёркнутым номером, чтобы открыть цепь на схеме.';
+const rungHint = n => `Цепь ${n} · Нажмите на выделенную строку, чтобы вернуться к схеме.`;
+function reserveText(element, variants) {
+  for (const text of new Set(variants)) {
+    const size = document.createElement('span');
+    size.className = 'measure';
+    size.setAttribute('aria-hidden','true');
+    size.textContent = text;
+    element.append(size);
+  }
+}
+for(const id of ['title','story']) reserveText($(id).parentElement,scenes.map(scene=>scene[id]));
+reserveText($('linkHint'),[sourceHint,rungHint(48)]);
+let step = 0, view = 'guided';
+function snapshot() {
+  const fault = faults[$('scenario').value];
+  const scene = {...stages[step], ...fault};
+  const run = !fault;
+  const atPick = scene.box[0] === 148 && scene.box[1] === 164;
+  const inputs = {
+    Start_PB:false, Stop_PB:true, EStop_OK:true, LightCurtain_OK:true,
+    Home_PB:false, Fault_Reset_PB:false, Box_At_Pick:atPick,
+    Vacuum_OK:run && (step === 2 || step === 3), Pallet_Ready:true, Robot_Ready:true,
+    Robot_At_Home:scene.tool[0] === 300, Rob_Pick_Done:false, Rob_Place_Done:false
+  };
+  const outputs = {System_Run:run, Conv_Motor:run && step === 0 && !atPick,
+    Gripper_Act:run && (step === 2 || step === 3), Rob_Cmd_Pick:run && step === 1,
+    Rob_Cmd_Place:run && step === 3, Rob_Cmd_Home:run && step === 5, Alarm_Beacon:!run};
+  if (fault) {
+    scene.route = '';
+  }
+  return {scene, inputs, outputs};
+}
+function highlight(text) {
+  const [code,comment] = text.split('//');
+  const colored = code.replace(/\b(IF|THEN|END_IF|AND|OR|NOT|CASE|OF|END_CASE|VAR|VAR_INPUT|VAR_OUTPUT|END_VAR|FUNCTION_BLOCK|END_FUNCTION_BLOCK)\b/g,'<b>$1</b>')
+    .replace(/\b(T#\d+M?S|TRUE|FALSE|\d+)\b/g,'<strong>$1</strong>');
+  return colored + (comment === undefined ? '' : `<i>//${comment}</i>`);
+}
+function renderCode(blocks) {
+  const full = view === 'toggle';
+  const viewer = $('code');
+  const row = (i, indent = 0) => {
+    const active = blocks.some(b => i >= b.start && i < b.end);
+    const n=lineToRung.get(i);
+    const attrs=n?`data-rung="${n}" role="button" tabindex="0" title="Открыть цепь ${n}"`:'';
+    return `<div ${attrs} class="line${active && !linked ? ' focus' : ''}${n===linked?' linked':''}"><small>${i+1}</small><code>${highlight(lines[i].slice(indent))}</code></div>`;
+  };
+  viewer.classList.toggle('full',full);
+  if (full) {
+    viewer.innerHTML = lines.map((_,i) => row(i)).join('');
+    const target = viewer.children[linked ? spans[linked-1].first : blocks[0].start];
+    viewer.scrollTop = Math.max(0,target.offsetTop - 75);
+    if(linked) target.focus({preventScroll:true});
+  } else {
+    viewer.innerHTML = blocks.map(({label,first,count,note}) => {
+      const indent = lines[first].search(/\S/);
+      return `<div class="caption">${label}</div>` + Array.from({length:count},(_,j) => row(first+j,indent)).join('') + `<p class="note stable"><span>${note}</span></p>`;
+    }).join('');
+    viewer.querySelectorAll('.note').forEach((note,index)=>{
+      if(index < blocks.length-1) reserveText(note,scenes.map(scene=>scene.blocks[index]?.note).filter(Boolean));
+    });
+    viewer.scrollTop = 0;
+  }
+}
+function signals(prefix, values) {
+  return Object.keys(values).map(key => `<div class="signal"><span>${prefix}_${key}</span><b class="${values[key] ? 'on' : ''}">${values[key] ? 'TRUE' : 'FALSE'}</b></div>`).join('');
+}
+// Bind each rung to a source statement, not a fixed line number.
+const lineToRung = new Map();
+const spans = [
+  'safety_OK :=', ...['Start_PB','Home_PB','Reset_PB','Rob_Pick_Done','Rob_Place_Done'].map(n=>`rt_${n}(CLK`),
+  ...['Conv_Jam','Grip_Fail','Drop_Fail'].flatMap(n=>[[`ton_${n}(IN`,2],`IF ton_${n}.Q`]),
+  ...['Pick','Place','Home','Homing'].map(n=>[`ton_${n}_TO(IN`,2]), ['IF ton_Pick_TO.Q',3],
+  'any_Alarm_Raw :=','IF any_Alarm_Raw','can_Reset_Faults :=',
+  'm_Alarm_Conv_Jam := FALSE','m_Alarm_Grip_Fail := FALSE','m_Alarm_Mot_TO := FALSE',
+  'm_Fault_Active := FALSE','m_Req_Safe_State := TRUE',
+  ['IF rt_Start_PB.Q',4],['IF (NOT i_Stop_PB)',3],['IF (rt_Home_PB.Q',3],['IF (m_Homing AND',3],
+  'IF m_Req_Safe_State THEN',['ton_Settle(IN',2],['ton_Bleed(IN',2],
+  ...stages.map((_,n)=>[`${n}: //`,n===0?4:2]),
+  'q_Alarm_Beacon :=',['q_Conv_Motor :=',2],['q_Gripper_Act :=',2],
+  'cmd_Pick_Raw :=','cmd_Place_Raw :=',['cmd_Home_Raw :=',3],
+  'q_Rob_Cmd_Pick :=','q_Rob_Cmd_Place :=','q_Rob_Cmd_Home :=','m_Req_Safe_State := FALSE'
+].map((spec,index)=>{
+  const [anchor,count=1]=Array.isArray(spec)?spec:[spec];
+  const {first}=excerpt('',anchor,count,'');
+  for(let i=first;i<first+count;i++) lineToRung.set(i,index+1);
+  return {first,last:first+count-1};
+});
+let linked = null;
+// Full scan: a network has parallel paths, each containing series contacts.
+// Signals not exposed in the scene use the lesson's steady-state assumptions.
+function program(i,o) {
+  const groups = [];
+  const group = title => groups.push({title,rows:[]});
+  const add = (tag,paths,kind='coil',focus=false) => {
+    const row = {tag,paths,kind,focus};
+    groups[groups.length-1].rows.push(row);
+    return row;
+  };
+  const c = (name,value,nc=false) => ({name,value,nc});
+  const not = bit => ({...bit,nc:true});
+  const at = n => c(`Шаг ${n}`,step===n);
+  const safe=c('Защита ОК',i.EStop_OK && i.LightCurtain_OK), fault=c('Авария',o.Alarm_Beacon), run=c('Работа',o.System_Run);
+  const homing=c('Возврат',false), home=c('Дома',i.Robot_At_Home), ready=c('Робот готов',i.Robot_Ready);
+  const vac=c('Вакуум',i.Vacuum_OK), box=c('Коробка',i.Box_At_Pick), req=c('Запрос возврата',false);
+  const jam=c('Затор',$('scenario').value==='jam'), grip=c('Сбой захвата',$('scenario').value==='drop');
+  const auto=[run,not(fault)];
+  group('Блокировки и фронты');
+  add('safety_OK',[[c('Аварийный стоп ОК',i.EStop_OK),c('Завеса свободна',i.LightCurtain_OK)]]);
+  for(const [tag,name,value] of [['Start_PB','Пуск',i.Start_PB],['Home_PB','Домой',i.Home_PB],['Reset_PB','Сброс',i.Fault_Reset_PB],['Rob_Pick_Done','Подход завершён',i.Rob_Pick_Done],['Rob_Place_Done','Перенос завершён',i.Rob_Place_Done]]) {
+    add(`rt_${tag}.Q`,[[c(name,value)]],'P');
+  }
+  group('Контроль времени');
+  add('ton_Conv_Jam',[[c('Привод',o.Conv_Motor),not(box),not(fault)]],'10 s',step===0);
+  add('m_Alarm_Conv_Jam',[[c('Jam.Q',false)]],'S',jam.value);
+  for(const [n,name,time] of [[2,'Grip','3 s'],[3,'Drop','1 s']]) {
+    add(`ton_${name}_Fail`,[[run,at(n),not(vac),not(fault)]],time,step===n);
+    add('m_Alarm_Grip_Fail',[[c(`${name}_Fail.Q`,false)]],'S',grip.value && n===3);
+  }
+  for(const [n,name,done] of [[1,'Pick',c('Pick_Done',i.Rob_Pick_Done)],[3,'Place',c('Place_Done',i.Rob_Place_Done)],[5,'Home',home]]) {
+    add(`ton_${name}_TO`,[[run,at(n),not(done),not(fault)]],'8 s',step===n);
+  }
+  add('ton_Homing_TO',[[homing,not(home),safe,not(fault)]],'8 s');
+  add('m_Alarm_Mot_TO',['Pick','Place','Home','Homing'].map(name=>[c(`${name} TO.Q`,false)]),'S');
+  group('Аварии и сброс');
+  add('any_Alarm_Raw',[[jam],[grip],[c('Тайм-аут движения',false)]],'coil',fault.value);
+  add('m_Fault_Active',[[c('Есть авария',jam.value||grip.value)]],'S',fault.value).target=fault.value;
+  add('can_Reset_Faults',[[c('Фронт сброса',false),safe]]);
+  for(const tag of ['m_Alarm_Conv_Jam','m_Alarm_Grip_Fail','m_Alarm_Mot_TO','m_Fault_Active','m_Req_Safe_State']) {
+    add(tag,[[c('Сброс разрешён',false)]],tag==='m_Req_Safe_State'?'S':'R');
+  }
+  group('Автомат и возврат');
+  add('q_System_Run',[[c('↑ Пуск',false),safe,ready,not(homing),not(fault)]],'S');
+  add('q_System_Run',[[not(c('Стоп ОК',i.Stop_PB))],[not(safe)],[fault]],'R',fault.value);
+  add('m_Homing',[[c('↑ Домой',false),safe,not(run)],[req]],'S');
+  add('m_Homing',[[homing,home],[not(safe)],[fault]],'R');
+  group('Шаги цикла');
+  add('step := 0',[[req]],'MOV');
+  add('ton_Settle',[[...auto,at(2),vac]],'200 ms',step===2);
+  add('ton_Bleed',[[...auto,at(4),not(vac)]],'500 ms',step===4);
+  const tests=[[box,c('Поддон готов',i.Pallet_Ready),ready],[c('↑ Pick_Done',false)],[c('Settle.Q',false)],
+    [vac,c('↑ Place_Done',false)],[c('Bleed.Q',false)],[home]];
+  tests.forEach((test,n)=>{
+    // Combine the shared CASE enable to keep five-contact rungs legible.
+    const row=add(`${n} · ${stages[n].label} → step := ${(n+1)%6}`,[[c('Ход без аварии',run.value&&!fault.value),at(n),...test]],'MOV',step===n);
+    row.target=step===n&&!fault.value;
+  });
+  group('Выходы');
+  add('q_Alarm_Beacon',[[fault]],'coil',fault.value);
+  add('q_Conv_Motor',[[...auto,not(homing),at(0),not(box)]],'coil',step===0);
+  add('q_Gripper_Act',[[...auto,at(2)],[...auto,at(3)]],'coil',[2,3,4].includes(step));
+  const commands=['Pick','Place','Home'];
+  const raw=commands.map((name,index)=>{
+    const n=[1,3,5][index], paths=[[...auto,at(n)]];
+    if(n===5) paths.push([not(run),not(fault),homing,safe]);
+    add(`cmd_${name}_Raw`,paths,'coil',step===n);
+    return c(`${name}_Raw`,paths.some(conducts));
+  });
+  commands.forEach((name,index)=>add(`q_Rob_Cmd_${name}`,[[raw[index],...raw.filter((_,j)=>j!==index).map(not)]],'coil',step===[1,3,5][index]));
+  group('Конец скана');
+  add('m_Req_Safe_State',[[]],'R');
+  return groups;
+}
+const passes = bit => bit.value !== bit.nc;
+const conducts = path => path.every(passes);
+function networkSVG({tag,paths,kind,focus,target},number) {
+  const wire=(d,on)=>`<path class="${on?'live':''}" d="${d}"/>`;
+  const text=(x,y,s,compact=false)=>`<text x="${x}" y="${y}"${compact && s.length>10?' textLength="72" lengthAdjust="spacingAndGlyphs"':''}>${s.replaceAll('&','&amp;')}</text>`;
+  const active=paths.some(conducts), timer=kind.endsWith('s'), block=timer||kind==='MOV';
+  const height=paths.length*44+2;
+  let svg=wire(`M4 4V${height-4}`,true);
+  let merged=false;
+  for(let j=paths.length-1;j>=0;j--){
+    const y=30+j*44, path=paths[j];
+    let last=16, live=true;
+    if(j) svg+=wire(`M16 ${y}v-44`,true);
+    path.forEach((bit,k)=>{
+      const x=16+(k+.5)*390/path.length;
+      svg+=text(x,y-17,bit.name,path.length===5)+wire(`M${last} ${y}H${x-6}`,live);
+      live=live&&passes(bit);
+      svg+=wire(`M${x-6} ${y-9}v18m12-18v18`+(bit.nc?`M${x-10} ${y+10}l20-20`:''),live);
+      last=x+6;
+    });
+    svg+=wire(`M${last} ${y}H406`,live);
+    merged=merged||live;
+    if(j) svg+=wire(`M406 ${y}v-44`,merged);
+  }
+  svg+=wire('M4 30H16',true)+wire(`M406 30H${block?418:435}`,active);
+  if(block) svg+=wire('M418 18h60v24h-60z',active)+text(448,35,timer?'TON':'MOV')+(timer?text(448,13,kind):'');
+  else svg+=wire('M441 19Q429 30 441 41M455 19Q467 30 455 41',active)+(kind==='coil'?'':text(448,35,kind));
+  const powered=active&&!timer;
+  svg+=wire(`M${block?478:461} 30H492M492 4V${height-4}`,powered);
+  const status=timer?(active?'Отсчёт':'Покой'):kind==='MOV'?(active?'Переход':'Ждёт'):kind==='coil'?(active?'ВКЛ':'ВЫКЛ'):(active?'Активно':'Покой');
+  const description=paths.map(path=>path.map(b=>(b.nc?'NOT ':'')+b.name).join(' AND ')).join(' OR ')||'Всегда';
+  const {first,last}=spans[number-1];
+  const ref=`L${first+1}${first===last?'':'–'+(last+1)}`;
+  return `<button data-rung="${number}" title="Открыть код: ${ref}" class="rung${focus?' tracked':''}${linked===number?' linked':''}"${target?' data-current="true"':''}><span>${tag}<span class="index">${String(number).padStart(2,'0')} · ${ref} ↗</span></span><svg viewBox="0 0 496 ${height}" role="img" aria-label="${description}: ${kind}">${svg}</svg><span class="status${active?' powered':''}">${status}</span></button>`;
+}
+function jumpNetwork(id) {
+  const panel=$('networks');
+  const target=id==='linked'?panel.querySelector('.linked'):id==='current'?panel.querySelector('[data-current]'):$('group'+id);
+  panel.scrollTop=Math.max(0,target.offsetTop-(id==='current'||id==='linked'?Math.max(0,(panel.clientHeight-target.offsetHeight)/2):0));
+  if(id==='linked') target.focus({preventScroll:true});
+}
+function renderProgram(inputs,outputs) {
+  const groups=program(inputs,outputs);
+  let number=0;
+  $('networkJump').innerHTML='<option value="current">К разделу</option>'+groups.map((g,j)=>`<option value="${j}">${j}. ${g.title}</option>`).join('');
+  $('networks').innerHTML=groups.map((g,j)=>`<h4 id="group${j}">${j}. ${g.title}</h4>`+g.rows.map(row=>networkSVG(row,++number)).join('')).join('');
+  jumpNetwork(linked?'linked':'current');
+}
+$('networkJump').onchange=()=>{jumpNetwork($('networkJump').value);$('networkJump').selectedIndex=0;};
+$('recenter').onclick=()=>{linked=null;renderLogic(snapshot());};
+function renderLogic({scene,inputs,outputs}) {
+  const ladder = view === 'fullLD';
+  $('allLD').hidden = !ladder;
+  $('code').hidden = $('linkHint').hidden = ladder;
+  $('hintText').textContent = linked ? rungHint(linked) : sourceHint;
+  if (ladder) renderProgram(inputs,outputs);
+  else renderCode(scene.blocks);
+}
+function render() {
+  linked=null;
+  const {scene:s, inputs, outputs} = snapshot();
+  const fault = outputs.Alarm_Beacon;
+  document.body.classList.toggle('fault',fault);
+  [...$('steps').children].forEach((button,i) => {
+    if (i === step) button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+    button.disabled = fault;
+  });
+  $('title').textContent = s.title;
+  $('story').textContent = s.story;
+  $('description').textContent = s.story;
+  $('state').textContent = `step = ${step} · ${fault ? 'Авария' : s.label}`;
+  $('nextText').textContent = fault ? 'Заново' : step === 5 ? 'Новый цикл' : 'Далее';
+  $('back').disabled = fault;
+  renderLogic({scene:s,inputs,outputs});
+  for (const [id,point] of Object.entries({joint:s.elbow,tool:s.tool,box:s.box})) {
+    $(id).setAttribute('transform',`translate(${point})`);
+  }
+  for (const id of ['arm','armFace']) $(id).setAttribute('d',`M300 204L${s.elbow}L${s.tool}`);
+  $('cup').setAttribute('fill',outputs.Gripper_Act ? 'currentColor' : '#354961');
+  $('route').setAttribute('d',s.route || '');
+  $('beam').classList.toggle('lit',inputs.Box_At_Pick);
+  $('beam').firstElementChild.setAttribute('stroke',inputs.Box_At_Pick ? 'currentColor' : '#8999ab');
+  $('belt').classList.toggle('lit',step === 0);
+  $('robot').classList.toggle('lit',step !== 0 && step !== 4);
+  $('pallet').classList.toggle('lit',step === 4);
+  $('inputs').innerHTML = signals('i',inputs);
+  $('outputs').innerHTML = signals('q',outputs);
+}
+function move(delta) {
+  step = (step + delta + stages.length) % stages.length;
+  render();
+}
+function restart() {
+  $('scenario').value = '';
+  step = 0;
+  render();
+}
+stages.forEach(({label}, i) => {
+  const button = document.createElement('button');
+  button.innerHTML = `<span>${i}</span>${label}`;
+  button.onclick = () => { step = i; render(); };
+  $('steps').append(button);
+});
+$('scenario').onchange = () => {
+  step = faults[$('scenario').value]?.step ?? 0;
+  render();
+};
+const views = ['guided','fullLD','toggle'];
+function selectView(id,number=null) {
+  view=id;
+  linked=number;
+  for (const key of views) $(key).setAttribute('aria-pressed',String(key === view));
+  renderLogic(snapshot());
+}
+for (const id of views) $(id).onclick = () => selectView(id);
+function followLink(event) {
+  const row=event.target.closest('[data-rung]');
+  if(!row || window.getSelection()?.toString()) return;
+  selectView(view==='fullLD'?'toggle':'fullLD',Number(row.dataset.rung));
+}
+$('networks').onclick=$('code').onclick=followLink;
+$('code').onkeydown=event=>{
+  if((event.key==='Enter'||event.key===' ') && event.target.hasAttribute('data-rung')) {
+    event.preventDefault();
+    followLink(event);
+  }
+};
+$('next').onclick = () => $('scenario').value ? restart() : move(1);
+$('back').onclick = () => move(-1);
+$('reset').onclick = restart;
+restart();
+
+</script>
+</body>
+</html>
