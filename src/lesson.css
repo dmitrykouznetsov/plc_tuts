@@ -1,0 +1,458 @@
+html {
+  scrollbar-gutter: stable;
+}
+body {
+  background: color-mix(in srgb, var(--muted) 65%, var(--background));
+}
+.lesson {
+  --blue: #205bc5;
+  --wash: color-mix(in srgb, var(--blue) 8%, var(--card));
+  max-width: 1640px;
+  margin: auto;
+  padding: 24px clamp(12px, 2.4vw, 40px);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.dark .lesson {
+  --blue: #8fbbff;
+}
+.lesson .failure {
+  --blue: #c74a31;
+  --wash: color-mix(in srgb, var(--blue) 9%, var(--card));
+}
+.lesson button:not(:disabled),
+.lesson select,
+.file {
+  cursor: pointer;
+}
+.lesson :focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.lesson [data-slot="button"],
+.lesson select,
+.file {
+  border-radius: 8px;
+  height: 36px;
+  font-size: 13px;
+}
+.lesson select,
+.file {
+  max-width: 100%;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.lesson .next {
+  width: 98px;
+  background: var(--blue);
+  color: var(--card);
+}
+.lesson h1,
+.lesson h2,
+.lesson h3,
+.lesson h4 {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.lesson h1 {
+  font-size: 22px;
+  letter-spacing: -0.035em;
+  max-width: 100%;
+}
+.lesson h1 select {
+  font: inherit;
+  letter-spacing: inherit;
+  padding: 0 4px;
+  background: transparent;
+  border-color: transparent;
+}
+.lesson h1 select:hover {
+  border-color: var(--border);
+}
+.lesson h2 {
+  font-size: 19px;
+}
+.lesson h3 {
+  font-size: 16px;
+}
+.lesson h4 {
+  font-size: 13px;
+}
+.lesson small,
+.caption,
+.toolbar,
+.editor p {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.lesson .bar,
+.actions,
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lesson .bar {
+  justify-content: space-between;
+}
+.lesson nav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 4px;
+}
+.lesson nav,
+.lesson .jump {
+  margin: 20px 0 16px;
+  width: 100%;
+}
+.lesson nav button,
+.tabs button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  padding: 8px;
+  border-radius: 7px;
+}
+.lesson nav button:hover,
+.tabs button:hover,
+.file:hover {
+  background: var(--muted);
+}
+.lesson [aria-current="step"],
+.lesson [aria-pressed="true"] {
+  background: var(--wash);
+  color: var(--blue);
+  font-weight: 600;
+}
+.story {
+  margin: 0 2px 18px;
+  line-height: 1.65;
+  color: var(--muted-foreground);
+}
+.story h2 {
+  color: var(--foreground);
+  margin-bottom: 4px;
+}
+.reserved {
+  display: grid;
+}
+.reserved > span {
+  grid-area: 1/1;
+  min-width: 0;
+}
+.reserved [aria-hidden] {
+  visibility: hidden;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(350px, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+.panel {
+  border-radius: 13px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--card);
+  min-width: 0;
+}
+.panel > .bar {
+  padding: 10px 16px;
+  min-height: 58px;
+  border-bottom: 1px solid var(--border);
+}
+.tabs {
+  gap: 3px;
+}
+.tabs button {
+  padding: 6px 10px;
+}
+.logic {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+.scroll {
+  overflow: auto;
+  height: 0;
+  flex: 1 0 auto;
+  min-height: clamp(440px, 60vh, 780px);
+  padding: 6px 0;
+  scrollbar-gutter: stable;
+}
+.guided article {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.guided article:last-child {
+  border: 0;
+}
+.guided h4,
+.guided p {
+  padding: 0 18px;
+}
+.guided p {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.guided .listing {
+  margin-top: 10px;
+}
+.listing {
+  font:
+    13px/1.7 ui-monospace,
+    Consolas,
+    monospace;
+}
+.line {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  text-align: left;
+  padding-right: 10px;
+}
+.line > span {
+  flex: none;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  width: 46px;
+  text-align: right;
+  padding-right: 14px;
+  user-select: none;
+}
+.line code {
+  white-space: pre-wrap;
+  tab-size: 4;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.line b {
+  color: var(--blue);
+  font-weight: 600;
+}
+.line .comment {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+.lesson button.line > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.line:hover,
+.rung:hover {
+  background: var(--muted);
+}
+.hit,
+.chosen {
+  background: var(--wash);
+}
+.chosen {
+  box-shadow: inset 3px 0 var(--blue);
+}
+.toolbar {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.toolbar select {
+  max-width: 55%;
+}
+.scroll h4 {
+  padding: 10px 16px;
+  background: var(--muted);
+}
+.rung {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(0, 3fr);
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  font: 12px/1.6 monospace;
+}
+.rung small {
+  display: block;
+  font-size: 11px;
+}
+.expression {
+  white-space: pre-wrap;
+  min-width: 0;
+}
+.ladder {
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  justify-self: center;
+}
+.ladder text,
+.equipment text,
+#cell text {
+  text-anchor: middle;
+  fill: var(--foreground);
+  stroke: none;
+  font: 500 12px system-ui;
+}
+.equipment text,
+#cell text {
+  font-size: 15px;
+}
+@container (max-width:680px) {
+  .rung {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rung small {
+    display: inline;
+    margin-left: 10px;
+  }
+}
+#cell,
+.equipment {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  color: var(--blue);
+}
+.caption {
+  padding: 4px 15px 14px;
+}
+.signals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+}
+.signals section {
+  min-width: 0;
+  padding: 12px 10px;
+}
+.signals section + section {
+  border-left: 1px solid var(--border);
+}
+.signals section > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px;
+  padding: 5px 0;
+  font: clamp(10px, 0.83vw, 13px)/1.5 monospace;
+}
+.signals h4 {
+  margin-bottom: 6px;
+}
+.signals span {
+  color: var(--muted-foreground);
+  font-size: 0.9em;
+  text-align: right;
+  min-width: 5ch;
+}
+.signals .marked,
+.signals .marked span {
+  color: var(--blue);
+  font-weight: 600;
+}
+.lesson dialog {
+  margin: auto;
+  border-radius: 14px;
+  color: var(--foreground);
+  background: var(--card);
+  width: min(850px, 96vw);
+  max-height: 94dvh;
+}
+.lesson dialog::backdrop {
+  background: #10213866;
+}
+.editor {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.editor textarea {
+  width: 100%;
+  height: 50dvh;
+  background: var(--muted);
+  border-radius: 8px;
+  font: 13px/1.6 monospace;
+  padding: 12px;
+  resize: vertical;
+  tab-size: 4;
+}
+.file:focus-within {
+  outline: 2px solid var(--blue);
+}
+.lesson [role="alert"] {
+  color: var(--destructive);
+  margin-bottom: 10px;
+}
+@media (max-width: 959px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lesson aside {
+    grid-row: 1;
+  }
+  .signals section > div {
+    font-size: 12px;
+  }
+  #cell,
+  .equipment {
+    max-height: 270px;
+  }
+  .lesson h1 {
+    font-size: 20px;
+  }
+  .controls {
+    row-gap: 14px;
+  }
+}
+@media (max-width: 590px) {
+  .lesson {
+    padding: 14px 9px;
+  }
+  .lesson nav {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lesson nav button {
+    font-size: 12px;
+    padding: 7px 3px;
+  }
+  .signals section {
+    padding: 10px 6px;
+  }
+  .signals section > div {
+    font-size: 10px;
+  }
+  .listing {
+    font-size: 12px;
+  }
+  .line > span {
+    width: 34px;
+    padding-right: 7px;
+  }
+  .panel > .bar {
+    padding: 10px;
+  }
+  .tabs button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .lesson .actions {
+    gap: 5px;
+  }
+  .editor {
+    padding: 14px;
+  }
+}
